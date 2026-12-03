@@ -17,8 +17,13 @@ const SERV={
 const IA=(window.CFG||{}).ia||'';
 if(IA)SERV.sample=async(pr,{signal,onText}={})=>{let k='';try{k=localStorage.getItem('clave_ia')||''}catch(e){}
  const ms=(typeof pr==='string'?[{role:'user',content:pr}]:pr).map(m=>({role:m.role==='assistant'?'model':'user',text:m.content}));
- const go=async()=>{const r=await fetch(IA,{method:'POST',body:JSON.stringify({mensajes:ms,clave:k}),signal});return r.json()};
- let j;try{j=await go()}catch(e){if(e&&e.name==='AbortError')throw{code:'aborted'};throw{code:'red',message:'sin conexión con el servicio de IA'}}
+ const id=Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+ const go=async()=>{const r=await fetch(IA,{method:'POST',body:JSON.stringify({mensajes:ms,clave:k,id}),signal});return r.json()};
+ /* Safari corta esperas largas: si la conexión cae, se consulta el resultado guardado en el servidor (hasta 4 min). */
+ const rec=async()=>{for(let i=0;i<48;i++){if(signal&&signal.aborted)throw{code:'aborted'};await new Promise(r=>setTimeout(r,5000));
+  try{const x=await(await fetch(IA+'?id='+id,{signal})).json();if(!x.pendiente)return x}catch(e){if(e&&e.name==='AbortError')throw{code:'aborted'}}}
+  throw{code:'red',message:'el servicio de IA no respondió a tiempo'}};
+ let j;try{j=await go()}catch(e){if(e&&e.name==='AbortError')throw{code:'aborted'};onText&&onText({text:'Pensando… (la respuesta está tardando; sigo esperando)'});j=await rec()}
  if(j.error==='clave'){k=(prompt('Código de acceso del colegio para la revisión con IA:')||'').trim();if(!k)throw{code:'not_granted'};try{localStorage.setItem('clave_ia',k)}catch(e){}j=await go();if(j.error==='clave'){try{localStorage.removeItem('clave_ia')}catch(e){}throw{code:'error',message:'código incorrecto'}}}
  if(j.error==='limite')throw{code:'rate_limited'};if(j.error)throw{code:'error',message:j.detalle||j.error};
  onText&&onText({text:j.text||''});return{text:j.text||''}};
