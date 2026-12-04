@@ -2,6 +2,7 @@
    Propiedades del script: GEMINI_API_KEY (obligatoria), CLAVE (código docentes), MODELO (opcional). */
 const PR = PropertiesService.getScriptProperties();
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
+const VERSION = '2026-12-03.2'; /* Se muestra al abrir la URL /exec: permite comprobar qué versión está publicada. */
 
 function doPost(e) {
   try {
@@ -28,7 +29,7 @@ function doPost(e) {
 function doGet(e) {
   const id = e && e.parameter && e.parameter.id;
   if (id) { const g = CacheService.getScriptCache().get('r_' + String(id).slice(0, 40)); return out(g ? JSON.parse(g) : { pendiente: true }); }
-  return out({ ok: true, servicio: 'revisor-ia' });
+  return out({ ok: true, servicio: 'revisor-ia', version: VERSION });
 }
 
 /* Prueba modelos en orden; ante saturación (503/500) o límite (429) reintenta y pasa al siguiente. */
