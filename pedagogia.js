@@ -48,7 +48,7 @@ const PV=(()=>{
  function revisar(t,tp,as,c,P,UN){
   const R=[],add=(k,c,tx,fu)=>R.push({k,c,tx,fu}),ep=as===EP,tn=norm(t);
   const nv={};P.forEach(p=>{if(p.n!==null){const r=nivelOA(p.l);nv[p.n]={r,p}}});
-  const B=tp==='anual'&&UN&&UN.length?UN.map(u=>({lb:u.lb,tx:u.txt,oa:[...u.oa]})):[{lb:'La planificación',tx:t,oa:[...new Set(segs(oaSec(t)||t).map(x=>x.n))]}];
+  const B=tp==='anual'&&UN&&UN.length?UN.map(u=>({lb:(u.lb.match(/^Unidad\s*\d+/i)||[u.lb.split('(')[0].trim().slice(0,40)])[0],tx:u.txt,oa:[...u.oa]})):[{lb:'La planificación',tx:t,oa:[...new Set(segs(oaSec(t)||t).map(x=>x.n))]}];
   const AT=actividades(t,P),nw=norm(AT).split(' ').length;
   if(nw<80){add('mj','Comprobable',`Después de quitar los OA copiados, habilidades y actitudes quedan ${nw} palabras de actividades y evaluación. Con tan poco texto no se puede revisar la coherencia pedagógica: describe qué harán los estudiantes y cómo se evaluará.`,'Criterio de la herramienta (mínimo 80 palabras)');return R}
   /* 1. Exigencia cognitiva del OA vs actividades (solo OA numerados con verbo clasificable). */
@@ -83,6 +83,6 @@ const PV=(()=>{
      sv?add('mj','Comprobable',`${sv} de ${O.length} objetivos de clase no empiezan con un verbo en infinitivo; así no se puede comprobar si se lograron.`,'Criterio de la pauta UTP del colegio'):add('ok','Comprobable',`Los ${O.length} objetivos de clase empiezan con un verbo.`,'Criterio de la pauta UTP del colegio');}}}
   return R}
  function render(R){const h=k=>R.filter(x=>x.k===k).map(x=>`<div class="f ${k==='ok'?'ok':'obs'}"><span class="tg${x.c==='Indicio'?' i':''}">${x.c}</span> ${esc(x.tx)}<div class="fu">Fundamento: ${esc(x.fu)}</div></div>`).join('')||'<p class="e">Sin elementos.</p>';
-  return`<div class="rp2"><div><h4>Lo que está bien</h4>${h('ok')}</div><div><h4>Qué fortalecer</h4>${h('mj')}</div></div><p class="n">“Comprobable”: se constata en el texto. “Indicio”: inferencia por palabras y verbos que la docente o UTP debe confirmar. Cuando el texto no alcanza para concluir, la herramienta no opina.</p>`}
+  const g=(k,ti)=>R.some(x=>x.k===k)?`<h4>${ti}</h4>${h(k)}`:'';return`<div class="rp2">${g('mj','Qué fortalecer')+g('ok','Lo que está bien')||'<p class="e">Sin elementos.</p>'}</div><p class="n">“Comprobable”: se constata en el texto. “Indicio”: inferencia por palabras y verbos que la docente o UTP debe confirmar. Cuando el texto no alcanza para concluir, la herramienta no opina.</p>`}
  return{revisar,render,nivelOA,verbos,actividades,LX}})();
 function revPed(t,tp,as,c,P,UN){return PV.render(PV.revisar(t,tp,as,c,P,UN))}

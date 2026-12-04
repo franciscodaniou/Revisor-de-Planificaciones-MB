@@ -214,13 +214,14 @@ $('go').onclick=async()=>{
  const V=N.error?['error','Requiere corrección',`${N.error} ${N.error>1?'errores comprobables':'error comprobable'} antes de aprobar.`]:N.obs?['obs','Aprobable con observaciones','Sin errores comprobables; revisa las observaciones.']:['ok','Cumple la pauta','Sin errores ni observaciones automáticas.'];
  const G=k=>o.filter(x=>x[0]===k).map(x=>`<div class="f ${k}">${LAB[x[1]]?`<span class="k">${esc(LAB[x[1]])}</span>`:''}${esc(x[2])}</div>`).join('')||'<p class="e">Sin hallazgos.</p>';
  const SEC=(id,k,ti,n,op,b)=>`<details class="sec" id="${id}"${op?' open':''}><summary><span class="dot ${k}"></span><h3>${ti}</h3>${n===null?'':`<span class="cnt">${n}</span>`}</summary><div class="body">${b}</div></details>`;
- $('out').innerHTML=`<div class="sum"><h2>Resultado de la revisión</h2><div class="verdict"><span class="pill ${V[0]}">${V[1]}</span><p>${V[2]}</p></div>
+ $('out').innerHTML=`<article class="c pad" aria-labelledby="h-res"><div class="sum"><h2 id="h-res">Resultado de la revisión</h2><div class="verdict"><span class="pill ${V[0]}">${V[1]}</span><p>${V[2]}</p></div>
 <div class="kpis"><a class="kpi error" href="#s-error"><b>${N.error}</b><span>Errores</span></a><a class="kpi obs" href="#s-obs"><b>${N.obs}</b><span>Observaciones</span></a><a class="kpi ok" href="#s-ok"><b>${N.ok}</b><span>Cumple</span></a></div>
 <div class="bar" role="img" aria-label="${N.error} errores, ${N.obs} observaciones, ${N.ok} cumple"><i class="error" style="width:${N.error/T*100}%"></i><i class="obs" style="width:${N.obs/T*100}%"></i><i class="ok" style="width:${N.ok/T*100}%"></i></div>
 <p class="meta">${esc(TPN)} · ${esc(as)} · ${esc(cuT)}</p></div>
 ${SEC('s-error','error','Errores comprobables',N.error,N.error>0,G('error'))}${SEC('s-obs','obs','Observaciones',N.obs,true,G('obs'))}${SEC('s-ok','ok','Cumple',N.ok,false,G('ok'))}
 ${SEC('s-rp','rp','Revisión pedagógica por reglas',null,true,`<div id="rp">${revPed(t,tp,as,c,P,tp==='anual'?UNI:null)}</div>`)}
-${SEC('s-ia','ia','Revisión pedagógica con IA',null,true,`<div class="ai" id="ai"><span class="e">Pensando… (puede tardar hasta un minuto)</span></div><div id="chat" class="chat" hidden><h3>Conversar con la IA sobre esta revisión</h3><p class="e">Corrige o pregunta. La corrección vale solo para esta revisión.</p><div id="cm"></div><label for="ci">Tu mensaje</label><textarea id="ci" placeholder="Ej.: El OA 5 sí está en las bases de 4° básico, revísalo de nuevo."></textarea><div class="row"><button id="cs">Enviar</button><span class="n" id="cn"></span></div></div>`)}
+</article>
+<article class="c pad ia-card" aria-labelledby="h-ia"><header class="ia-h"><div><p class="kick">Complementaria · Gemini</p><h2 id="h-ia">Revisión con IA</h2></div><p class="n">Lectura pedagógica generada por IA a partir de la planificación, las bases y los hallazgos anteriores. Verifica antes de usarla.</p></header><div class="ai" id="ai"><span class="wait"><i></i>Analizando la planificación… puede tardar hasta dos minutos.</span></div><div id="chat" class="chat" hidden><h3>Conversar sobre esta revisión</h3><p class="e">Corrige o pregunta. La corrección vale solo para esta revisión.</p><div id="cm"></div><label for="ci">Tu mensaje</label><textarea id="ci" placeholder="Ej.: El OA 5 sí está en las bases de 4° básico, revísalo de nuevo."></textarea><div class="row"><button id="cs">Enviar</button><span class="n" id="cn"></span></div></div></article>
 <div class="row dl"><button id="dl" class="s">Descargar informe en Word</button><span class="n" id="dm"></span></div>`;
  if(innerWidth<900)$('out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  document.querySelectorAll('.kpi').forEach(a=>a.onclick=()=>{const d=$(a.getAttribute('href').slice(1));if(d)d.open=true});
@@ -245,9 +246,9 @@ function chat(S,H,REF){const box=$('chat'),cm=$('cm'),ci=$('ci'),cs=$('cs'),cn=$
   cs.disabled=false};
  cs.onclick=send;ci.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}}}
 $('rs').onclick=async()=>{
- const db=await use('db'),r=$('out');if(!db){r.innerHTML='<p class="e">El historial no está disponible en este navegador.</p>';return}
+ const db=await use('db'),r=$('out');if(!db){r.innerHTML='<div class="c pad"><p class="e">El historial no está disponible en este navegador.</p></div>';return}
  try{const s=await db.collection('revisiones').get(),R=s.docs.map(d=>d.data()),C={},B={};
   R.forEach(x=>{B[x.asig]=(B[x.asig]||0)+1;(x.cod||[]).forEach(k=>C[k]=(C[k]||0)+1)});
   const T=O=>Object.entries(O).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(LAB[k]||k)}</td><td>${v}</td></tr>`).join('')||'<tr><td class="e">Sin datos todavía.</td><td></td></tr>';
-  r.innerHTML=`<h2>Resumen UTP: ${R.length} revisiones</h2><h2>Nudos críticos más repetidos</h2><table>${T(C)}</table><h2>Revisiones por asignatura</h2><table>${T(B)}</table>`}
- catch(e){r.innerHTML='<p class="e">No pude leer el historial.</p>'}};
+  r.innerHTML=`<article class="c pad"><h2>Resumen UTP</h2><p class="meta">${R.length} revisiones guardadas en este navegador</p><h3 class="sh">Nudos críticos más repetidos</h3><table>${T(C)}</table><h3 class="sh">Revisiones por asignatura</h3><table>${T(B)}</table></article>`}
+ catch(e){r.innerHTML='<div class="c pad"><p class="e">No pude leer el historial.</p></div>'}};
