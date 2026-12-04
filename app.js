@@ -210,8 +210,20 @@ $('go').onclick=async()=>{
  if(as===PO&&tp!=='taller')checkEjes(t,c,o);
  if(tp==='unidad')checkDec(t,o,as===EP);
  if(tp==='unidad'&&as.startsWith('Historia'))checkHab(t,c,o);
- const G=k=>o.filter(x=>x[0]===k).map(x=>`<div class="f ${k}">${esc(x[2])}</div>`).join('')||'<p class="e">Sin hallazgos.</p>';
- $('out').innerHTML=`<h2>Errores comprobables</h2>${G('error')}<h2>Observaciones</h2>${G('obs')}<h2>Cumple</h2>${G('ok')}<h2>Revisión pedagógica por reglas</h2><div id="rp">${revPed(t,tp,as,c,P,tp==='anual'?UNI:null)}</div><h2>Revisión pedagógica con IA</h2><div class="ai" id="ai"><span class="e">Pensando… (puede tardar hasta un minuto)</span></div><div id="chat" class="chat" hidden><h3>Conversar con la IA sobre esta revisión</h3><p class="e">Corrige o pregunta. La corrección vale solo para esta revisión.</p><div id="cm"></div><label for="ci">Tu mensaje</label><textarea id="ci" placeholder="Ej.: El OA 5 sí está en las bases de 4° básico, revísalo de nuevo."></textarea><div class="row"><button id="cs">Enviar</button><span class="n" id="cn"></span></div></div><div class="row"><button id="dl" class="s">Descargar informe en Word</button><span class="n" id="dm"></span></div>`;
+ const N={error:0,obs:0,ok:0};o.forEach(x=>N[x[0]]++);const T=N.error+N.obs+N.ok||1,cuT=$('cu').selectedOptions[0].text,TPN={unidad:'Planificación de unidad',anual:'Planificación anual',taller:'Taller de reforzamiento'}[tp];
+ const V=N.error?['error','Requiere corrección',`${N.error} ${N.error>1?'errores comprobables':'error comprobable'} antes de aprobar.`]:N.obs?['obs','Aprobable con observaciones','Sin errores comprobables; revisa las observaciones.']:['ok','Cumple la pauta','Sin errores ni observaciones automáticas.'];
+ const G=k=>o.filter(x=>x[0]===k).map(x=>`<div class="f ${k}">${LAB[x[1]]?`<span class="k">${esc(LAB[x[1]])}</span>`:''}${esc(x[2])}</div>`).join('')||'<p class="e">Sin hallazgos.</p>';
+ const SEC=(id,k,ti,n,op,b)=>`<details class="sec" id="${id}"${op?' open':''}><summary><span class="dot ${k}"></span><h3>${ti}</h3>${n===null?'':`<span class="cnt">${n}</span>`}</summary><div class="body">${b}</div></details>`;
+ $('out').innerHTML=`<div class="sum"><h2>Resultado de la revisión</h2><div class="verdict"><span class="pill ${V[0]}">${V[1]}</span><p>${V[2]}</p></div>
+<div class="kpis"><a class="kpi error" href="#s-error"><b>${N.error}</b><span>Errores</span></a><a class="kpi obs" href="#s-obs"><b>${N.obs}</b><span>Observaciones</span></a><a class="kpi ok" href="#s-ok"><b>${N.ok}</b><span>Cumple</span></a></div>
+<div class="bar" role="img" aria-label="${N.error} errores, ${N.obs} observaciones, ${N.ok} cumple"><i class="error" style="width:${N.error/T*100}%"></i><i class="obs" style="width:${N.obs/T*100}%"></i><i class="ok" style="width:${N.ok/T*100}%"></i></div>
+<p class="meta">${esc(TPN)} · ${esc(as)} · ${esc(cuT)}</p></div>
+${SEC('s-error','error','Errores comprobables',N.error,N.error>0,G('error'))}${SEC('s-obs','obs','Observaciones',N.obs,true,G('obs'))}${SEC('s-ok','ok','Cumple',N.ok,false,G('ok'))}
+${SEC('s-rp','rp','Revisión pedagógica por reglas',null,true,`<div id="rp">${revPed(t,tp,as,c,P,tp==='anual'?UNI:null)}</div>`)}
+${SEC('s-ia','ia','Revisión pedagógica con IA',null,true,`<div class="ai" id="ai"><span class="e">Pensando… (puede tardar hasta un minuto)</span></div><div id="chat" class="chat" hidden><h3>Conversar con la IA sobre esta revisión</h3><p class="e">Corrige o pregunta. La corrección vale solo para esta revisión.</p><div id="cm"></div><label for="ci">Tu mensaje</label><textarea id="ci" placeholder="Ej.: El OA 5 sí está en las bases de 4° básico, revísalo de nuevo."></textarea><div class="row"><button id="cs">Enviar</button><span class="n" id="cn"></span></div></div>`)}
+<div class="row dl"><button id="dl" class="s">Descargar informe en Word</button><span class="n" id="dm"></span></div>`;
+ if(innerWidth<900)$('out').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ document.querySelectorAll('.kpi').forEach(a=>a.onclick=()=>{const d=$(a.getAttribute('href').slice(1));if(d)d.open=true});
  LAST={tp,as,cu:$('cu').selectedOptions[0].text,o};$('dl').onclick=descargar;
  const db=await use('db');if(db){try{await db.collection('revisiones').add({f:Date.now(),tipo:tp,asig:as,curso:String(c),cod:[...new Set(o.filter(x=>x[0]!=='ok').map(x=>x[1]))]})}catch(e){}}
  const S=await use('sample'),ai=$('ai');if(!S){ai.innerHTML='<span class="e">La revisión con IA no está configurada en este sitio.</span>';return}

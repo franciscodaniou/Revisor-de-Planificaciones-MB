@@ -83,6 +83,6 @@ const PV=(()=>{
      sv?add('mj','Comprobable',`${sv} de ${O.length} objetivos de clase no empiezan con un verbo en infinitivo; así no se puede comprobar si se lograron.`,'Criterio de la pauta UTP del colegio'):add('ok','Comprobable',`Los ${O.length} objetivos de clase empiezan con un verbo.`,'Criterio de la pauta UTP del colegio');}}}
   return R}
  function render(R){const h=k=>R.filter(x=>x.k===k).map(x=>`<div class="f ${k==='ok'?'ok':'obs'}"><span class="tg${x.c==='Indicio'?' i':''}">${x.c}</span> ${esc(x.tx)}<div class="fu">Fundamento: ${esc(x.fu)}</div></div>`).join('')||'<p class="e">Sin elementos.</p>';
-  return`<h3>Lo que está bien</h3>${h('ok')}<h3>Qué fortalecer</h3>${h('mj')}<p class="e">“Comprobable”: se constata en el texto. “Indicio”: inferencia por palabras y verbos que la docente o UTP debe confirmar. Cuando el texto no alcanza para concluir, la herramienta no opina.</p>`}
+  return`<div class="rp2"><div><h4>Lo que está bien</h4>${h('ok')}</div><div><h4>Qué fortalecer</h4>${h('mj')}</div></div><p class="n">“Comprobable”: se constata en el texto. “Indicio”: inferencia por palabras y verbos que la docente o UTP debe confirmar. Cuando el texto no alcanza para concluir, la herramienta no opina.</p>`}
  return{revisar,render,nivelOA,verbos,actividades,LX}})();
 function revPed(t,tp,as,c,P,UN){return PV.render(PV.revisar(t,tp,as,c,P,UN))}
