@@ -2,7 +2,7 @@
    Propiedades del script: GEMINI_API_KEY (obligatoria), CLAVE (código docentes), MODELO (opcional). */
 const PR = PropertiesService.getScriptProperties();
 const API = 'https://generativelanguage.googleapis.com/v1beta/models';
-const VERSION = '2026-12-03.2'; /* Se muestra al abrir la URL /exec: permite comprobar qué versión está publicada. */
+const VERSION = '2026-12-22.1'; /* Se muestra al abrir la URL /exec: permite comprobar qué versión está publicada. */
 
 function doPost(e) {
   try {
@@ -39,7 +39,8 @@ function generar(contents, key) {
   if (pref) lista = [pref].concat(lista.filter(m => m !== pref));
   let ultimo = 'sin modelos disponibles', limite = false;
   const t0 = Date.now();
-  for (const m of lista.slice(0, 4)) {
+  /* Cada modelo tiene su propia cuota gratuita: ante límite (429) o saturación (503) se pasa al siguiente, incluidos los Flash-Lite. */
+  for (const m of lista) {
     for (let i = 0; i < 2; i++) {
       if (Date.now() - t0 > 240000) break;
       let r = pedir(m, contents, key, true), code = r.getResponseCode();
@@ -53,7 +54,7 @@ function generar(contents, key) {
         ultimo = 'respuesta vacía'; break;
       }
       ultimo = (j.error && j.error.message) || ('error ' + code);
-      if (code === 429) limite = true;
+      if (code === 429) { limite = true; break; }
       if (code === 400 || code === 401 || code === 403) return { error: 'api', detalle: ultimo.slice(0, 300) };
       if (code === 404) break;
       if (code === 503 || code === 500) break;
