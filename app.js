@@ -45,10 +45,15 @@ function oaSec(t){
  const a=t.search(/Objetivos?\s+de\s+Aprendizaje\s*(\(basales?\))?\s*:?/i);if(a<0)return null;
  let s=t.slice(a);const e=s.slice(10).search(/Habilidades|Actitudes|Objetivo de Aprendizaje Transversal|Integraci[oó]n de otras/i);
  if(e>=0)s=s.slice(0,e+10);return s.slice(0,1500)}
-function segs(t){const X=[...t.matchAll(/\bOA\.?\s*(\d{1,2})\b\s*[:.\-–]?\s*/gi)];return X.map((x,i)=>{const s=x.index+x[0].length,e=i+1<X.length?X[i+1].index:Math.min(t.length,s+700);let g=t.slice(s,e);const c=g.search(/Habilidades|Actitudes|Objetivo de Aprendizaje Transversal|Integraci[oó]n de otras|Contenidos?\s*[:(]|Conocimientos? previos?|Objetivos? de (las )?clases?|Actividades\s*:|Evaluaci[oó]n\s*(diagn|formativ|sumativ|para el|:)|\n\s*\n/i);if(c>20)g=g.slice(0,c);return{n:+x[1],pre:norm(t.slice(Math.max(0,x.index-30),x.index).split(/[.;:\n]/).pop()),post:norm(t.slice(x.index,x.index+60).replace(/^OA\.?\s*\d{1,2}/i,'').slice(0,28).split(/[.;:\n]/)[0]),cx:t.slice(Math.max(0,x.index-60),x.index+x[0].length+40).replace(/\s+/g,' ').trim(),t:g.replace(/^[\s;,.:–-]+|(\s+y)?[\s;,.]+$/g,'').trim().slice(0,700)}})}
+/* Prefijo de OA: “OA 3”, “OA3”, “OA N° 3”, “OA Nº3”, “OA: 3”, “OA-03”, “O.A. 3”, “Objetivo de Aprendizaje 3”. */
+const OAP='(?:\\bO\\.?A\\.?|\\bObjetivos? de Aprendizaje)\\s*(?:N\\s*[°ºo]\\.?|#)?\\s*[:\\-–]?\\s*';
+const OARX=new RegExp(OAP+'(\\d{1,2})\\b\\s*[:.\\-–]?\\s*','gi');
+function segs(t){const X=[...t.matchAll(OARX)];return X.map((x,i)=>{const s=x.index+x[0].length,e=i+1<X.length?X[i+1].index:Math.min(t.length,s+700);let g=t.slice(s,e);const c=g.search(/Habilidades|Actitudes|Objetivo de Aprendizaje Transversal|Integraci[oó]n de otras|Contenidos?\s*[:(]|Conocimientos? previos?|Objetivos? de (las )?clases?|Actividades\s*:|Evaluaci[oó]n\s*(diagn|formativ|sumativ|para el|:)|\n\s*\n/i);if(c>3)g=g.slice(0,c);return{n:+x[1],pre:norm(t.slice(Math.max(0,x.index-30),x.index).split(/[.;:\n]/).pop()),post:norm(t.slice(x.index+x[0].length,x.index+x[0].length+28).split(/[.;:\n]/)[0]),cx:t.slice(Math.max(0,x.index-60),x.index+x[0].length+40).replace(/\s+/g,' ').trim(),t:g.replace(/^[\s;,.:–-]+|(\s+y)?[\s;,.]+$/g,'').trim().slice(0,700)}})}
 /* Proporción del enunciado oficial presente en lo declarado: tolera texto extra pegado después del OA. */
 const cont=(a,l)=>{const x=tok(a),y=tok(l);if(y.size<4)return 0;let i=0;y.forEach(w=>x.has(w)&&i++);return i/y.size};
 /* Busca el texto en todas las asignaturas y cursos de básica (para detectar selección equivocada). */
+/* Lo declarado (≥3 palabras de contenido, primera oración) aparece casi completo dentro del OA oficial del mismo número. */
+function abrev(s,x){if(!x)return null;const d=tok(s.split(/(?<=[a-záéíóú])\.\s|\n/)[0].slice(0,300)),y=tok(x.t);if(d.size<3)return null;let i=0;d.forEach(w=>y.has(w)&&i++);return i/d.size>=.85?x:null}
 function otro(s){let b=null;D.basica.concat(D.ingles_1a4||[]).forEach(o=>{const q=Math.max(m(s,o.texto),cont(s,o.texto));if(q>=.9&&(!b||q>b.q))b={q,o}});return b&&b.o}
 const ASIG_RX=[['Lenguaje y Comunicación',/\blenguaje\b/],['Matemática',/\bmatematica/],['Ciencias Naturales',/\bciencias naturales\b|\bciencias\b(?! sociales)/],['Historia, Geografía y Ciencias Sociales',/\bhistoria\b|ciencias sociales/],['Idioma Extranjero: Inglés',/\bingles\b|\benglish\b/],['Artes Visuales',/\bartes?\b/],['Música',/\bmusica\b/],['Educación Física y Salud',/educacion fisica/],['Orientación',/\borientacion\b/],['Tecnología',/\btecnologia\b/]];
 /* Asignatura nombrada justo antes ("Lenguaje OA 14") o después ("OA 14 de Lenguaje") de la referencia, sin punto entre medio. */
@@ -63,14 +68,14 @@ function checkOA(t,P,o){
    else if(P.some(x=>x.n!==null)){o.push(['error','OA_INEXISTENTE',`OA ${s.n} no existe en ${$('as').value} (${$('cu').selectedOptions[0].text}; tiene ${P.filter(x=>x.n!==null).length} OA). Contexto: “…${s.cx}…”`])}
    else o.push(['obs','OA_SIN_TEXTO',`OA ${s.n}: declarado solo con número; escribe su redacción para poder verificarlo.`]);return}
   const best=C=>{let b=null;C.forEach(x=>{const q=Math.max(m(s.t,x.t),m(s.t,x.l),cont(s.t,x.l));if(!b||q>b.q)b={q,x}});return b||{q:0}};
-  let b=best(P.filter(x=>x.n===s.n));
+  let b=best(P.filter(x=>x.n===s.n));const ab=abrev(s.t,P.find(x=>x.n===s.n));if(b.q<.9&&ab){o.push(['ok','OA_OK',`OA ${s.n}: coincide con las bases (enunciado abreviado de ${ab.k}).`]);return}
   if(b.q<.9){const g=best(P);if(g.q>=.9){o.push(['error','OA_NUMERO',`El texto declarado como OA ${s.n} corresponde al ${g.x.k} de ${$('as').value} (${$('cu').selectedOptions[0].text}). Corrige el número.`]);return}
    if(b.q<.55){const z=otro(s.t);if(z){o.push(['error','OA_OTRO_CURSO',`OA ${s.n}: el texto corresponde al OA ${z.oa} de ${z.asignatura} (${z.curso}° básico), no a la asignatura y curso seleccionados. Revisa la selección arriba.`]);return}}}
   if(b.q>=.9)o.push(['ok','OA_OK',`OA ${s.n}: coincide con las bases (${b.x.k}).`]);
   else if(b.q>=.55)o.push(['obs','OA_PARCIAL',`OA ${s.n}: la redacción difiere de la oficial (${b.x.k}). Texto oficial: “${b.x.l.slice(0,170)}…”`]);
   else o.push(['error','OA_NO_COINCIDE',`OA ${s.n}: no coincide con ningún OA de ${$('as').value} (${$('cu').selectedOptions[0].text}). Texto leído: “${s.t.slice(0,140)}…”`])});
  const ci=t.search(/Objetivos?\s+de\s+(las\s+)?clases?/i);
- if(ci>=0&&dec.length){const cited=new Set();[...t.slice(ci).matchAll(/OA\.?\s*(\d{1,2}(?:\s*(?:,|y|e)\s*\d{1,2})*)/gi)].forEach(x=>(x[1].match(/\d+/g)||[]).forEach(n=>cited.add(+n)));
+ if(ci>=0&&dec.length){const cited=new Set();[...t.slice(ci).matchAll(new RegExp(OAP+'(\\d{1,2}(?:\\s*(?:,|y|e)\\s*\\d{1,2})*)','gi'))].forEach(x=>(x[1].match(/\d+/g)||[]).forEach(n=>cited.add(+n)));
   if(cited.size){const a=dec.filter(n=>!cited.has(n)),b=[...cited].filter(n=>!dec.includes(n));
    a.length&&o.push(['obs','OA_SIN_CLASE',`OA declarados que ninguna clase cita: ${a.join(', ')}.`]);
    b.length&&o.push(['error','OA_NO_DECLARADO',`OA citados en las clases pero no declarados: ${b.join(', ')}.`]);
@@ -117,7 +122,7 @@ function checkAnual(t,o,P,as,c){
  const rest=body.slice(last).replace(/^\s*\d\s*[-–.:)]?\s*$/gm,'').replace(/[^A-Za-zÁÉÍÓÚáéíóúñÑ]/g,'');
  U.forEach((u,i)=>{u.n=i+1;const ps=u.txt.split(/\n+/).map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x&&!/^\d\s*[-–.:)]?$/.test(x)&&!/^unidad\s*\d+\s*[:.\-–]?$/i.test(x));
   u.tit=/^OA\b/i.test(ps[0]||'')?'':(ps[0]||'').replace(/^unidad\s*\d+\s*[:.\-–]?\s*/i,'').slice(0,80);u.oa=new Set();
-  [...u.txt.matchAll(/OA\.?\s*(\d{1,2}(?:\s*(?:,|y|e|al|-|–)\s*\d{1,2})*)/gi)].forEach(x=>(x[1].match(/\d+/g)||[]).forEach(n=>u.oa.add(+n)));u.l=u.txt.replace(/[^A-Za-zÁÉÍÓÚáéíóúñÑ]/g,'').length;
+  [...u.txt.matchAll(new RegExp(OAP+'(\\d{1,2}(?:\\s*(?:,|y|e|al|-|–)\\s*\\d{1,2})*)','gi'))].forEach(x=>(x[1].match(/\d+/g)||[]).forEach(n=>u.oa.add(+n)));u.l=u.txt.replace(/[^A-Za-zÁÉÍÓÚáéíóúñÑ]/g,'').length;
   u.lb=`Unidad ${u.n}${u.tit?' ('+u.tit+')':''}`});
  UNI=U;
  if(!U.length){o.push(['error','UNIDADES_NO_DETECTADAS','No pude detectar unidades con su duración en semanas (por ejemplo “4 semanas”). Revisa la tabla “Desarrollo de unidades”.']);}
