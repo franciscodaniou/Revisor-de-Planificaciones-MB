@@ -34,7 +34,19 @@ const cur=()=>{const c=$('cu').value;return A[$('as').value]&&NIV.includes(c)?c:
 function fillAs(){$('as').innerHTML=Object.keys(A).sort().map(a=>`<option>${esc(a)}</option>`).join('');fillCu()}
 function fillCu(){const l=[...A[$('as').value]];$('cu').innerHTML=l.map(c=>`<option value="${esc(c)}">${typeof c==='number'?c+'° básico':esc(c)}</option>`).join('')}
 $('as').onchange=fillCu;fillAs();
-$('fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(/\.docx$/i.test(f.name)&&window.mammoth){$('tx').value=(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}else if(/\.docx$/i.test(f.name)){alert('No se pudo cargar el lector de Word. Pega el texto en el cuadro.')}else{$('tx').value=await f.text()}}catch(x){alert('No pude leer el archivo. Pega el texto en el cuadro.')}};
+/* Lector de PDF (pdf.js), cargado solo cuando se elige un PDF. Los PDF escaneados (imagen) no traen texto. */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const cargaPdf=()=>window.pdfjsLib?Promise.resolve(window.pdfjsLib):new Promise((ok,ko)=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';s.onload=async()=>{for(let i=0;i<50&&!window.pdfjsLib;i++)await new Promise(r=>setTimeout(r,100));if(!window.pdfjsLib)return ko();if(!pdfjsLib.GlobalWorkerOptions.workerSrc)pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';ok(pdfjsLib)};s.onerror=ko;document.head.appendChild(s)});
+async function textoPdf(f){const L=await cargaPdf(),doc=await L.getDocument({data:await f.arrayBuffer()}).promise;let out='';
+ for(let n=1;n<=doc.numPages;n++){const c=await(await doc.getPage(n)).getTextContent();out+=c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join('').replace(/[ \t]+\n/g,'\n')+'\n\n'}return out.replace(/\n{3,}/g,'\n\n').trim()}
+const fmsg=m=>{$('fs').textContent=m};
+$('fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;fmsg('Leyendo '+f.name+'…');
+ try{let x='';if(/\.docx$/i.test(f.name)){if(!window.mammoth)throw new Error('sin lector de Word');x=(await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+  else if(/\.pdf$/i.test(f.name)){x=await textoPdf(f);if(x.replace(/\s/g,'').length<80){fmsg('Este PDF parece escaneado (es una imagen) y no trae texto. Usa el Word original o pega el texto.');return}}
+  else if(/\.(txt|md)$/i.test(f.name))x=await f.text();
+  else{fmsg('Formato no admitido. Usa Word (.docx), PDF o texto.');return}
+  $('tx').value=x;fmsg('Archivo cargado: '+f.name+'. Revisa el texto y pulsa Revisar.')}
+ catch(err){fmsg('No pude leer el archivo. Pega el texto en el cuadro.')}};
 function pool(a,c){
  if(a===EP)return D.parvularia.filter(o=>o.nivel===c).map(o=>({k:`OA ${o.oa} (${o.nucleo})`,n:null,t:o.texto,l:o.texto}));
  if(a===PO)return D.pueblos_originarios.filter(o=>o.curso==c&&(o.contexto===null||o.contexto==='sensibilización')).map(o=>({k:`OA ${o.oa} (${o.eje.split(',')[0]})`,n:null,t:o.texto,l:o.texto}));

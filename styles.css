@@ -141,3 +141,4 @@ footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 32px;color:var(--m
 .wait{display:inline-flex;align-items:center;gap:10px;color:var(--mu)}
 .wait i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ln2);border-top-color:var(--ac);animation:gira 1s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
+.fs{margin:6px 0 0}.fs:empty{display:none}
